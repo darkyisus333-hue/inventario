@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <title>Gestor de Inventario</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <style>
+    html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#fff; }
+    iframe { width:100%; height:100dvh; border:none; display:block; }
+    #inst { position:fixed; right:12px; bottom:12px; z-index:9; display:none; padding:10px 14px; border:0; border-radius:10px;
+            background:#2563EB; color:#fff; font:600 14px system-ui; box-shadow:0 2px 8px #0003; }
+  </style>
+</head>
+<body>
+  <!-- Reemplaza [URL_GAS_WEB_APP] por la URL de tu implementación (termina en /exec) -->
+  <iframe id="appFrame" title="Gestor de Inventario"
+    src="https://script.google.com/macros/s/AKfycbwIKBIwCkYYtgViiocNFK-K7q9l-TB5RvdCD60ztpNQa_AN6SzFXYKoOSIsSWZny5kQVA/exec"
+    allow="clipboard-write; fullscreen"
+    sandbox="allow-scripts allow-same-origin allow-downloads allow-popups allow-forms"></iframe>
+  <button id="inst" type="button">Instalar app</button>
+  <script>
+    let deferredPrompt = null;
+    const frame = document.getElementById('appFrame'), btn = document.getElementById('inst');
+    const enviar = m => { try { frame.contentWindow.postMessage(m, '*'); } catch (e) {} };
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); deferredPrompt = e;
+      btn.style.display = 'block';              // botón propio del cascarón (siempre funciona)
+      enviar({ tipo: 'INSTALAR_DISPONIBLE' });  // aviso a la app, por si el navegador lo reenvía
+    });
+    function instalar() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(res => {
+        enviar({ tipo: 'INSTALACION_RESULTADO', aceptada: res.outcome === 'accepted' });
+        deferredPrompt = null; btn.style.display = 'none';
+      });
+    }
+    btn.addEventListener('click', instalar);
+    window.addEventListener('message', (e) => { if (e.data && e.data.tipo === 'SOLICITAR_INSTALACION') instalar(); });
+    window.addEventListener('appinstalled', () => { btn.style.display = 'none'; });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  </script>
+</body>
+</html>
